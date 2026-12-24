@@ -1,0 +1,517 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Datasortica — Live US &amp; EU pharma dashboards</title>
+<meta name="description" content="Live pharma intelligence dashboards for the US and EU, built on free public APIs: FDA drug recalls, US and EU pharma trade, and clinical trial pipelines.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F1F5F9}
+a{color:#0F766E}a:hover{color:#0A2540}
+h1,h2,h3{font-family:Manrope,Inter,system-ui,sans-serif}
+.wrap{font-family:Inter,system-ui,sans-serif;color:#0A2540;line-height:1.55;background:#F1F5F9;min-height:100vh}
+.tab{height:46px;padding:0 20px;border-radius:10px;border:1px solid #CBD5E1;font-family:Inter,sans-serif;font-size:15px;font-weight:600;cursor:pointer;background:#FFFFFF;color:#334155}
+.tab[aria-selected="true"]{background:#0A2540;color:#FFFFFF;border-color:#0A2540}
+.tab .reg{font-size:11px;font-weight:700;letter-spacing:.6px;margin-left:8px;padding:2px 7px;border-radius:999px;background:#E6F4F2;color:#115E59}
+.tab[aria-selected="true"] .reg{background:#134E4A;color:#CCFBF1}
+.filters{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:12px;padding:14px 16px}
+.filters label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;color:#475569;text-transform:uppercase;letter-spacing:.5px}
+.filters select,.filters input[type=text],.filters input[type=password]{height:40px;border-radius:8px;border:1px solid #CBD5E1;padding:0 10px;font-size:14px;font-family:Inter,sans-serif;color:#0A2540;background:#FFFFFF;min-width:150px;text-transform:none;letter-spacing:0;font-weight:500}
+.btn{height:40px;padding:0 16px;border-radius:8px;border:none;background:#0F766E;color:#FFFFFF;font-weight:600;font-size:14px;cursor:pointer;font-family:Inter,sans-serif}
+.btn.ghost{background:#FFFFFF;color:#0F766E;border:1px solid #99D5CC}
+.live{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:#475569;margin-left:auto}
+.dot{width:9px;height:9px;border-radius:50%;background:#16A34A;box-shadow:0 0 0 3px #DCFCE7}
+.kpis{display:flex;flex-wrap:wrap;gap:14px}
+.kpi{flex:1 1 200px;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:12px;padding:18px;min-width:0}
+.kpi .l{margin:0;font-size:13px;color:#475569}
+.kpi .v{margin:4px 0 0;font-family:Manrope,sans-serif;font-size:28px;font-weight:800;overflow-wrap:anywhere}
+.kpi .s{margin:2px 0 0;font-size:13px;font-weight:600;color:#475569}
+.row{display:flex;flex-wrap:wrap;gap:14px}
+.card{background:#FFFFFF;border:1px solid #E2E8F0;border-radius:12px;padding:20px;min-width:0}
+.card h3{margin:0 0 4px;font-size:15px;font-family:Inter,sans-serif;font-weight:700}
+.card .sub{margin:0 0 10px;font-size:12px;color:#475569}
+.chart{position:relative}
+.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.tip{position:absolute;pointer-events:none;background:#0A2540;color:#FFFFFF;font-size:12px;padding:7px 10px;border-radius:8px;white-space:nowrap;box-shadow:0 8px 20px rgba(10,37,64,.25);z-index:5;transform:translate(-50%,-100%);display:none}
+.tip b{font-size:13px}
+.tview{margin-top:8px;font-size:12px;background:none;border:none;color:#0F766E;font-weight:600;cursor:pointer;padding:4px 0;font-family:Inter,sans-serif}
+.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl th{text-align:left;color:#475569;font-size:11px;text-transform:uppercase;letter-spacing:.6px;padding:9px 8px;border-bottom:1px solid #E2E8F0;font-weight:600}
+.tbl td{padding:9px 8px;border-bottom:1px solid #F1F5F9;vertical-align:top}
+.tbl .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.scroll{overflow-x:auto}
+.hb{display:flex;flex-direction:column;gap:9px}
+.hb .it{font-size:13px}
+.hb .it span.t{display:flex;justify-content:space-between;gap:10px}
+.hb .it span.t span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hb .tr{height:10px;background:#EEF2F6;border-radius:5px;margin-top:3px}
+.hb .br{height:10px;border-radius:5px;min-width:3px}
+.badge{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+.state{background:#FFFFFF;border:1px solid #E2E8F0;border-radius:12px;padding:28px;font-size:15px;color:#475569}
+.state.err{border-color:#FECACA;background:#FEF2F2;color:#991B1B}
+.skel{height:14px;border-radius:7px;background:linear-gradient(90deg,#EEF2F6,#F8FAFC,#EEF2F6);background-size:200% 100%;animation:sh 1.2s infinite}
+@keyframes sh{to{background-position:-200% 0}}
+.src{margin:0;font-size:12px;color:#475569}
+@media (prefers-reduced-motion: reduce){.skel{animation:none}}
+@media (max-width: 640px){main{padding:20px 16px 48px!important}h1{font-size:32px!important}.filters select,.filters input[type=text],.filters input[type=password]{min-width:0;width:100%}.filters label{flex:1 1 100%}.live{margin-left:0}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header style="background: #FFFFFF; border-bottom: 1px solid #E2E8F0">
+<div style="max-width: 1240px; margin: 0 auto; padding: 16px 32px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px">
+<a href="index.html" style="display: flex; align-items: center; gap: 10px; text-decoration: none; color: #0A2540">
+<svg width="36" height="36" viewBox="0 0 34 34" aria-hidden="true"><rect x="1" y="1" width="32" height="32" rx="9" fill="#0A2540"></rect><path d="M10 22V12h6a5 5 0 0 1 0 10h-6z" fill="none" stroke="#FFFFFF" stroke-width="2.4"></path><circle cx="24.5" cy="10.5" r="2.5" fill="#2DD4BF"></circle></svg>
+<span style="font-family: Manrope, sans-serif; font-weight: 800; font-size: 22px">Datasortica</span>
+</a>
+<nav aria-label="Main" style="display: flex; flex-wrap: wrap; gap: 24px; align-items: center">
+<a href="index.html" style="color: #334155; text-decoration: none; font-size: 15px; font-weight: 500">← Back to home</a>
+<a href="dashboards.html" style="color: #334155; text-decoration: none; font-size: 15px; font-weight: 500">Sample dashboards</a>
+<a href="index.html#contact" style="background: #0F766E; color: #FFFFFF; text-decoration: none; font-size: 15px; font-weight: 600; padding: 11px 20px; border-radius: 8px">Get a dashboard like this</a>
+</nav>
+</div>
+</header>
+
+<section style="background: #0A2540; color: #FFFFFF">
+<div style="max-width: 1240px; margin: 0 auto; padding: 52px 32px 44px">
+<p style="margin: 0 0 10px; font-size: 13px; font-weight: 600; letter-spacing: 1.4px; text-transform: uppercase; color: #5EEAD4; display: flex; align-items: center; gap: 10px"><span class="dot" aria-hidden="true"></span>Live data · US &amp; EU</p>
+<h1 style="margin: 0 0 12px; font-size: 44px; line-height: 1.1; font-weight: 800; letter-spacing: -1px">Live pharma intelligence for the US and EU.</h1>
+<p style="margin: 0; font-size: 17px; color: #CBD5E1; max-width: 760px">These dashboards query official public sources each time you open them: US FDA, US Census Bureau, Eurostat and ClinicalTrials.gov. No sample numbers. Pick a view, change the filters, and the data reloads.</p>
+</div>
+</section>
+
+<main style="max-width: 1240px; margin: 0 auto; padding: 28px 32px 64px">
+<div role="tablist" aria-label="Live dashboards" style="display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 24px">
+<button type="button" class="tab" role="tab" data-tab="recalls" aria-selected="true">FDA drug recalls<span class="reg">US</span></button>
+<button type="button" class="tab" role="tab" data-tab="ustrade" aria-selected="false">Pharma imports<span class="reg">US</span></button>
+<button type="button" class="tab" role="tab" data-tab="eutrade" aria-selected="false">Pharma trade<span class="reg">EU</span></button>
+<button type="button" class="tab" role="tab" data-tab="trials" aria-selected="false">Clinical trial pipeline<span class="reg">US · EU</span></button>
+</div>
+
+<!-- FDA RECALLS -->
+<div role="tabpanel" data-panel="recalls">
+<div style="display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px"><h2 style="margin: 0; font-size: 24px">US FDA drug recall monitor</h2></div>
+<form class="filters" data-form="recalls">
+<label>Period<select name="months"><option value="12" selected>Last 12 months</option><option value="24">Last 24 months</option><option value="60">Last 5 years</option></select></label>
+<label>Recalling firm country<select name="country"><option value="">All countries</option><option>India</option><option>United States</option><option>China</option><option>Canada</option><option>Germany</option><option>Switzerland</option></select></label>
+<span class="live" data-stamp="recalls"></span>
+</form>
+<div data-out="recalls"></div>
+</div>
+</div>
+
+<!-- US TRADE -->
+<div role="tabpanel" data-panel="ustrade" hidden>
+<div style="display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px"><h2 style="margin: 0; font-size: 24px">US pharma imports by source country</h2></div>
+<form class="filters" data-form="ustrade">
+<label>Product (HS code)<select name="hs" data-hs></select></label>
+<label>Census API key<input type="password" name="key" placeholder="Paste your free key" autocomplete="off"></label>
+<button type="submit" class="btn">Load data</button>
+<span class="live" data-stamp="ustrade"></span>
+</form>
+<div data-out="ustrade"></div>
+</div>
+</div>
+
+<!-- EU TRADE -->
+<div role="tabpanel" data-panel="eutrade" hidden>
+<div style="display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px"><h2 style="margin: 0; font-size: 24px">EU pharma trade with the rest of the world</h2></div>
+<form class="filters" data-form="eutrade">
+<label>Product (HS code)<select name="hs" data-hs></select></label>
+<label>Flow<select name="flow"><option value="1" selected>Imports into the EU</option><option value="2">Exports from the EU</option></select></label>
+<span class="live" data-stamp="eutrade"></span>
+</form>
+<div data-out="eutrade"></div>
+</div>
+</div>
+
+<!-- CLINICAL TRIALS -->
+<div role="tabpanel" data-panel="trials" hidden>
+<div style="display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px"><h2 style="margin: 0; font-size: 24px">Clinical trial pipeline</h2></div>
+<form class="filters" data-form="trials">
+<label>Condition or disease<input type="text" name="cond" value="diabetes"></label>
+<label>Trial sites in<select name="region"><option value="US" selected>United States</option><option value="EU">European Union (27)</option><option value="">Anywhere</option></select></label>
+<label>Status<select name="status"><option value="RECRUITING" selected>Recruiting</option><option value="NOT_YET_RECRUITING">Not yet recruiting</option><option value="ACTIVE_NOT_RECRUITING">Active, not recruiting</option><option value="RECRUITING,NOT_YET_RECRUITING,ACTIVE_NOT_RECRUITING">All active</option></select></label>
+<label>Sponsor<select name="sponsor"><option value="INDUSTRY" selected>Industry only</option><option value="">All sponsors</option></select></label>
+<button type="submit" class="btn">Update</button>
+<span class="live" data-stamp="trials"></span>
+</form>
+<div data-out="trials"></div>
+</div>
+</div>
+
+<p style="margin: 28px 0 0; font-size: 13px; color: #475569">Data is fetched live from public APIs and shown as published. openFDA, Census, Eurostat and ClinicalTrials.gov data is unvalidated and should not be used for medical decisions. For client deployments we land these feeds in Microsoft Fabric, join them with your SAP and sales data, and publish in Power BI.</p>
+</main>
+
+<footer style="background: #071A2F; color: #94A3B8">
+<div style="max-width: 1240px; margin: 0 auto; padding: 24px 32px; display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; font-size: 13px">
+<span>© 2026 Datasortica. All rights reserved.</span>
+<a href="index.html#contact" style="color: #5EEAD4; text-decoration: none; font-weight: 600">Book a consultation →</a>
+</div>
+</footer>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+/* ---------- constants ---------- */
+var TEAL='#0D9488', ORANGE='#EA580C', GRID='#EEF2F6', AXIS='#64748B';
+var HS=[
+  ['3004','3004 · Medicaments in measured doses (formulations)'],
+  ['3002','3002 · Vaccines, blood products, biologics'],
+  ['3003','3003 · Medicaments not in measured doses (bulk)'],
+  ['2941','2941 · Antibiotics (APIs)'],
+  ['2933','2933 · Heterocyclic compounds (many APIs)'],
+  ['2937','2937 · Hormones and steroids'],
+  ['2936','2936 · Vitamins and provitamins']
+];
+var EU27=['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE','IT','LV','LT','LU','MT','NL','PL','PT','RO','SK','SI','ES','SE'];
+var EU27_NAMES=['Austria','Belgium','Bulgaria','Croatia','Cyprus','Czechia','Denmark','Estonia','Finland','France','Germany','Greece','Hungary','Ireland','Italy','Latvia','Lithuania','Luxembourg','Malta','Netherlands','Poland','Portugal','Romania','Slovakia','Slovenia','Spain','Sweden'];
+var MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+/* ---------- helpers ---------- */
+function $(s,r){return (r||document).querySelector(s);}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function pad(n){return n<10?'0'+n:''+n;}
+function ymd(d){return d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate());}
+function ymLabel(ym){var p=ym.split('-');return MON[+p[1]-1]+' '+p[0].slice(2);}
+function ymLong(ym){var p=ym.split('-');return MON[+p[1]-1]+' '+p[0];}
+function addMonths(ym,n){var p=ym.split('-'),y=+p[0],m=+p[1]-1+n;y+=Math.floor(m/12);m=((m%12)+12)%12;return y+'-'+pad(m+1);}
+function monthRange(a,b){var out=[],c=a;while(c<=b){out.push(c);c=addMonths(c,1);}return out;}
+function fmtInt(n){return Math.round(n).toLocaleString('en-US');}
+function fmtMoney(cur){return function(n){
+  if(n==null||isNaN(n))return '–';var a=Math.abs(n);
+  if(a>=1e9)return cur+(n/1e9).toFixed(a>=1e10?1:2)+'B';
+  if(a>=1e6)return cur+(n/1e6).toFixed(a>=1e8?0:1)+'M';
+  if(a>=1e3)return cur+(n/1e3).toFixed(0)+'K';
+  return cur+Math.round(n);};}
+function pct(n,d){return d?(n/d*100):0;}
+function fmtPct(v,dp){return (v==null||!isFinite(v))?'–':v.toFixed(dp==null?1:dp)+'%';}
+function growthHtml(g){
+  if(g==null||!isFinite(g))return '<span style="color:#475569">no comparison</span>';
+  var up=g>=0;return '<span style="color:'+(up?'#0F766E':'#B45309')+'">'+(up?'▲ ':'▼ ')+Math.abs(g).toFixed(1)+'%</span>';}
+function cleanName(s){return String(s).replace(/\s*\(.*$/,'').replace(/\s+/g,' ').trim();}
+function titleCase(s){return String(s).toLowerCase().replace(/\b([a-z])/g,function(c){return c.toUpperCase();});}
+function trunc(s,n){s=String(s||'');return s.length>n?s.slice(0,n-1)+'…':s;}
+
+var cache={};
+function getJSON(url){
+  if(cache[url])return cache[url];
+  var p=fetch(url).then(function(r){
+    return r.text().then(function(t){
+      var j=null;try{j=JSON.parse(t);}catch(e){}
+      if(!r.ok){var err=new Error((j&&j.error&&(j.error.message||j.error.label||(j.error[0]&&j.error[0].label)))||('HTTP '+r.status));err.status=r.status;err.body=t;throw err;}
+      if(j===null){var e2=new Error('The service did not return JSON');e2.body=t;throw e2;}
+      return j;});
+  });
+  cache[url]=p;p.catch(function(){delete cache[url];});
+  return p;
+}
+function stamp(id,src){var el=$('[data-stamp="'+id+'"]');var d=new Date();
+  el.innerHTML='<span class="dot" aria-hidden="true"></span>Live from '+esc(src)+' · loaded '+pad(d.getHours())+':'+pad(d.getMinutes());}
+function loading(out,src){out.innerHTML='<div class="state" role="status"><p style="margin:0 0 14px">Loading live data from '+esc(src)+'…</p><div class="skel" style="width:70%;margin-bottom:10px"></div><div class="skel" style="width:45%"></div></div>';}
+function failed(out,msg,retry){
+  out.innerHTML='<div class="state err" role="alert"><p style="margin:0 0 6px;font-weight:600">Could not load the data.</p><p style="margin:0 0 14px;font-size:14px">'+esc(msg)+'</p><button type="button" class="btn">Try again</button></div>';
+  $('button',out).onclick=retry;}
+
+/* ---------- components ---------- */
+function kpi(label,value,sub,small){return '<div class="kpi"><p class="l">'+esc(label)+'</p><p class="v"'+(small?' style="font-size:21px;line-height:1.25;margin-top:8px"':'')+'>'+value+'</p><p class="s">'+(sub||'&nbsp;')+'</p></div>';}
+
+function tableHtml(cols,rows){
+  var h='<div class="scroll"><table class="tbl"><thead><tr>';
+  cols.forEach(function(c){h+='<th'+(c.n?' class="n"':'')+'>'+esc(c.t)+'</th>';});
+  h+='</tr></thead><tbody>';
+  rows.forEach(function(r){h+='<tr>';r.forEach(function(v,i){h+='<td'+(cols[i].n?' class="n"':'')+'>'+v+'</td>';});h+='</tr>';});
+  return h+'</tbody></table></div>';
+}
+
+/* Time / category chart. type: 'line' | 'column'. data: [{k, label, v}] */
+function chart(el,data,o){
+  var W=640,H=240,L=58,R=18,T=18,B=30,pw=W-L-R,ph=H-T-B,n=data.length;
+  var vals=data.map(function(d){return d.v==null?0:d.v;});
+  var max=Math.max.apply(null,vals.concat([0]));
+  var step=niceStep(max/4),ymax=step*4||1;
+  function y(v){return T+ph-(v/ymax)*ph;}
+  var band=pw/Math.max(n,1);
+  function xc(i){return o.type==='column'?L+band*i+band/2:(n===1?L+pw/2:L+pw*i/(n-1));}
+  var s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(o.aria)+'">';
+  for(var g=0;g<=4;g++){var gy=y(step*g);s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+gy+'" y2="'+gy+'" stroke="'+(g===0?'#CBD5E1':GRID)+'"/>';
+    s+='<text x="'+(L-8)+'" y="'+(gy+4)+'" text-anchor="end" font-size="11" fill="'+AXIS+'" font-family="Inter">'+esc(o.fmt(step*g,true))+'</text>';}
+  var every=Math.max(1,Math.ceil(n/(o.maxLabels||8)));
+  data.forEach(function(d,i){ if(i%every===0||(o.type==='column'&&n<=12))
+    s+='<text x="'+xc(i)+'" y="'+(H-8)+'" text-anchor="middle" font-size="11" fill="'+AXIS+'" font-family="Inter">'+esc(d.label)+'</text>';});
+  if(o.type==='column'){
+    var bw=Math.max(2,band-2);if(bw>48)bw=48;
+    data.forEach(function(d,i){ if(!d.v)return; var x=xc(i)-bw/2,top=y(d.v),h=T+ph-top,r=Math.min(4,bw/2,h);
+      s+='<path d="M'+x+','+(T+ph)+'V'+(top+r)+'Q'+x+','+top+' '+(x+r)+','+top+'H'+(x+bw-r)+'Q'+(x+bw)+','+top+' '+(x+bw)+','+(top+r)+'V'+(T+ph)+'Z" fill="'+(d.color||o.color||TEAL)+'"/>';});
+  } else {
+    var pts=[];data.forEach(function(d,i){if(d.v!=null)pts.push(xc(i)+','+y(d.v));});
+    s+='<polyline points="'+pts.join(' ')+'" fill="none" stroke="'+(o.color||TEAL)+'" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
+    var li=-1;for(var k=n-1;k>=0;k--){if(data[k].v!=null){li=k;break;}}
+    if(li>=0){s+='<circle cx="'+xc(li)+'" cy="'+y(data[li].v)+'" r="4.5" fill="'+(o.color||TEAL)+'" stroke="#FFFFFF" stroke-width="2"/>';
+      s+='<text x="'+Math.min(xc(li),W-R)+'" y="'+(y(data[li].v)-10)+'" text-anchor="end" font-size="12" font-weight="600" fill="#0A2540" font-family="Inter">'+esc(o.fmt(data[li].v))+'</text>';}
+  }
+  s+='<line class="xh" x1="0" x2="0" y1="'+T+'" y2="'+(T+ph)+'" stroke="#94A3B8" stroke-dasharray="3 3" style="display:none"/>';
+  s+='<circle class="hm" r="5" fill="'+(o.color||TEAL)+'" stroke="#FFFFFF" stroke-width="2" style="display:none"/>';
+  data.forEach(function(d,i){var hx=o.type==='column'?L+band*i:xc(i)-(n>1?pw/(n-1)/2:pw/2),hw=o.type==='column'?band:(n>1?pw/(n-1):pw);
+    s+='<rect data-i="'+i+'" x="'+hx+'" y="'+T+'" width="'+hw+'" height="'+ph+'" fill="transparent"/>';});
+  s+='</svg>';
+  el.innerHTML='<div class="chart">'+s+'<div class="tip"></div></div><button type="button" class="tview" aria-expanded="false">View as table</button><div class="tv" hidden></div>';
+  var svg=$('svg',el),tip=$('.tip',el),xh=$('.xh',el),hm=$('.hm',el);
+  function show(i){var d=data[i];if(!d)return;var px=xc(i),py=d.v==null?T+ph:y(d.v);
+    var sc=svg.getBoundingClientRect().width/W;
+    tip.innerHTML=esc(d.tip||d.label)+'<br><b>'+(d.v==null?'No data yet':esc(o.fmt(d.v)))+'</b>';
+    tip.style.display='block';tip.style.left=(px*sc)+'px';tip.style.top=(py*sc-12)+'px';
+    if(o.type!=='column'&&d.v!=null){xh.setAttribute('x1',px);xh.setAttribute('x2',px);xh.style.display='';hm.setAttribute('cx',px);hm.setAttribute('cy',py);hm.style.display='';}}
+  function hide(){tip.style.display='none';xh.style.display='none';hm.style.display='none';}
+  svg.querySelectorAll('rect[data-i]').forEach(function(r){r.addEventListener('mouseenter',function(){show(+r.getAttribute('data-i'));});});
+  svg.addEventListener('mouseleave',hide);
+  var b=$('.tview',el),tv=$('.tv',el);
+  b.onclick=function(){var open=tv.hidden;tv.hidden=!open;b.setAttribute('aria-expanded',open);b.textContent=open?'Hide table':'View as table';
+    if(open&&!tv.innerHTML)tv.innerHTML=tableHtml([{t:o.kLabel||'Period'},{t:o.vLabel||'Value',n:1}],data.map(function(d){return [esc(d.tip||d.label),d.v==null?'–':esc(o.fmt(d.v))];}));};
+}
+function niceStep(raw){if(raw<=0)return 1;var p=Math.pow(10,Math.floor(Math.log10(raw))),f=raw/p;return (f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*p;}
+
+/* horizontal bar list. items: [{label, v, hl, sub}] */
+function hbars(el,items,fmt,empty){
+  if(!items.length){el.innerHTML='<p class="src">'+esc(empty||'No data for this selection.')+'</p>';return;}
+  var max=Math.max.apply(null,items.map(function(i){return i.v;}))||1;
+  el.innerHTML='<div class="hb">'+items.map(function(i){
+    return '<div class="it" title="'+esc(i.label+': '+fmt(i.v))+'"><span class="t"><span'+(i.hl?' style="font-weight:700"':'')+'>'+esc(i.label)+(i.sub?' <span style="color:#475569;font-weight:500">'+esc(i.sub)+'</span>':'')+'</span><b>'+esc(fmt(i.v))+'</b></span><div class="tr"><div class="br" style="width:'+(i.v/max*100).toFixed(1)+'%;background:'+(i.hl?ORANGE:TEAL)+'"></div></div></div>';
+  }).join('')+'</div>';
+}
+function legendHl(name){return '<p class="src" style="margin-top:12px;display:flex;align-items:center;gap:6px"><span style="width:10px;height:10px;border-radius:3px;background:'+ORANGE+'"></span>'+esc(name)+' highlighted</p>';}
+
+/* ---------- tabs ---------- */
+var loaders={},loaded={};
+document.querySelectorAll('[data-tab]').forEach(function(btn){
+  btn.addEventListener('click',function(){
+    var id=btn.getAttribute('data-tab');
+    document.querySelectorAll('[data-tab]').forEach(function(b){b.setAttribute('aria-selected',b===btn?'true':'false');});
+    document.querySelectorAll('[data-panel]').forEach(function(p){p.hidden=p.getAttribute('data-panel')!==id;});
+    if(!loaded[id]){loaded[id]=true;loaders[id]();}
+  });
+});
+document.querySelectorAll('[data-hs]').forEach(function(sel){sel.innerHTML=HS.map(function(h){return '<option value="'+h[0]+'">'+esc(h[1])+'</option>';}).join('');});
+document.querySelectorAll('form[data-form]').forEach(function(f){
+  var id=f.getAttribute('data-form');
+  f.addEventListener('submit',function(e){e.preventDefault();loaders[id]();});
+  f.querySelectorAll('select').forEach(function(s){s.addEventListener('change',function(){ if(id!=='ustrade'||f.key.value)loaders[id](); });});
+});
+
+/* ================= 1. FDA RECALLS (openFDA) ================= */
+loaders.recalls=function(){
+  var f=$('form[data-form="recalls"]'),out=$('[data-out="recalls"]');
+  var months=+f.months.value,country=f.country.value;
+  var end=new Date(),start=new Date();start.setMonth(start.getMonth()-months);start.setDate(1);
+  var q='report_date:['+ymd(start)+' TO '+ymd(end)+']'+(country?' AND country:"'+country+'"':'');
+  var base='https://api.fda.gov/drug/enforcement.json?search='+encodeURIComponent(q);
+  function cnt(field,limit){return getJSON(base+'&count='+field+(limit?'&limit='+limit:'')).then(function(j){return j.results||[];},function(e){if(e.status===404)return [];throw e;});}
+  loading(out,'openFDA');
+  Promise.all([
+    cnt('classification.exact'),cnt('report_date'),cnt('country.exact',10),cnt('recalling_firm.exact',10),cnt('status.exact'),
+    getJSON(base+'&sort=report_date:desc&limit=15').then(function(j){return j.results||[];},function(e){if(e.status===404)return [];throw e;})
+  ]).then(function(r){
+    var cls=r[0],byDate=r[1],ctry=r[2],firms=r[3],status=r[4],latest=r[5];
+    var total=cls.reduce(function(a,c){return a+c.count;},0);
+    function term(arr,t){var m=arr.filter(function(x){return x.term===t;})[0];return m?m.count:0;}
+    var c1=term(cls,'Class I'),ongoing=term(status,'Ongoing'),india=term(ctry,'India');
+    var startYm=start.getFullYear()+'-'+pad(start.getMonth()+1),endYm=end.getFullYear()+'-'+pad(end.getMonth()+1);
+    var bucket={};byDate.forEach(function(d){var k=d.time.slice(0,4)+'-'+d.time.slice(4,6);bucket[k]=(bucket[k]||0)+d.count;});
+    var series=monthRange(startYm,endYm).map(function(m){return {k:m,label:ymLabel(m),tip:ymLong(m),v:bucket[m]||0};});
+    var last=latest[0]?latest[0].report_date:null;
+    var h='<div style="display:flex;flex-direction:column;gap:18px"><div class="kpis">'+
+      kpi('Recalled products',fmtInt(total),'FDA enforcement reports, '+(months===60?'5 years':months+' months'))+
+      kpi('Class I (most serious)',fmtInt(c1),fmtPct(pct(c1,total))+' of all recalls')+
+      kpi('Still ongoing',fmtInt(ongoing),fmtPct(pct(ongoing,total))+' not yet completed')+
+      (country?kpi('Latest FDA report',last?last.slice(6,8)+' '+MON[+last.slice(4,6)-1]+' '+last.slice(0,4):'–','Reports are published weekly'):
+        kpi('From India-based firms',fmtInt(india),fmtPct(pct(india,total))+' of all recalls'))+
+      '</div><div class="row">'+
+      '<div class="card" style="flex:2 1 520px"><h3>Recalled products per month</h3><p class="sub">By FDA report date'+(country?' · firms in '+esc(country):'')+'</p><div data-c="trend"></div></div>'+
+      '<div class="card" style="flex:1 1 300px"><h3>'+(country?'Top recalling firms':'Recalls by firm country')+'</h3><p class="sub">Top 10, same period</p><div data-c="side"></div></div>'+
+      '</div>'+(country?'':'<div class="row"><div class="card" style="flex:1 1 100%"><h3>Top recalling firms</h3><p class="sub">Top 10, all countries</p><div data-c="firms"></div></div></div>')+
+      '<div class="card"><h3>Latest recalls</h3><p class="sub">15 most recent FDA enforcement reports</p><div data-c="table"></div></div>'+
+      '<p class="src">Source: <a href="https://open.fda.gov/apis/drug/enforcement/" target="_blank" rel="noopener">openFDA drug enforcement reports</a>. One recall event can cover several products. Class I: reasonable probability of serious harm; Class II: temporary or reversible harm; Class III: unlikely to cause harm.</p></div>';
+    out.innerHTML=h;
+    chart($('[data-c="trend"]',out),series,{type:'column',fmt:function(v){return fmtInt(v);},aria:'Column chart of recalled products per month',kLabel:'Month',vLabel:'Recalled products',maxLabels:12});
+    var firmItems=firms.map(function(x){return {label:x.term,v:x.count};});
+    if(country){hbars($('[data-c="side"]',out),firmItems,fmtInt);}
+    else{
+      hbars($('[data-c="side"]',out),ctry.map(function(x){return {label:x.term,v:x.count,hl:x.term==='India'};}),fmtInt);
+      $('[data-c="side"]',out).insertAdjacentHTML('beforeend',legendHl('India'));
+      hbars($('[data-c="firms"]',out),firmItems,fmtInt);
+    }
+    var clsBadge={'Class I':['#FEE2E2','#991B1B'],'Class II':['#FFEDD5','#9A3412'],'Class III':['#F1F5F9','#334155']};
+    $('[data-c="table"]',out).innerHTML=latest.length?tableHtml(
+      [{t:'Reported'},{t:'Recalling firm'},{t:'Country'},{t:'Product'},{t:'Class'},{t:'Reason'}],
+      latest.map(function(x){var b=clsBadge[x.classification]||['#F1F5F9','#334155'];var d=x.report_date||'';
+        return ['<span style="white-space:nowrap">'+esc(d.slice(6,8)+' '+(MON[+d.slice(4,6)-1]||'')+' '+d.slice(0,4))+'</span>','<b>'+esc(x.recalling_firm)+'</b>',esc(x.country),
+          '<span title="'+esc(x.product_description)+'">'+esc(trunc(x.product_description,90))+'</span>',
+          '<span class="badge" style="background:'+b[0]+';color:'+b[1]+'">'+esc(x.classification)+'</span>',
+          '<span title="'+esc(x.reason_for_recall)+'">'+esc(trunc(x.reason_for_recall,90))+'</span>'];})
+    ):'<p class="src">No recalls for this selection.</p>';
+    stamp('recalls','openFDA');
+  }).catch(function(e){failed(out,e.message,loaders.recalls);});
+};
+
+/* ---------- shared trade view ---------- */
+/* d: {months:[ym], total:{ym:v}, countries:[{name, s:{ym:v}}], cur, hl, flowWord, partnerWord, src} */
+function renderTrade(out,d){
+  var fmt=fmtMoney(d.cur);
+  var months=d.months.filter(function(m){return d.total[m]!=null;});
+  if(!months.length){out.innerHTML='<div class="state">No data published for this selection yet.</div>';return;}
+  var lastM=months[months.length-1];
+  var t12=monthRange(addMonths(lastM,-11),lastM),p12=monthRange(addMonths(lastM,-23),addMonths(lastM,-12));
+  function sum(s,ms){var a=0,ok=false;ms.forEach(function(m){if(s[m]!=null){a+=s[m];ok=true;}});return ok?a:null;}
+  var T12=sum(d.total,t12),P12=sum(d.total,p12),lyM=addMonths(lastM,-12);
+  var hasP12=p12.every(function(m){return d.total[m]!=null;});
+  var rows=d.countries.map(function(c){return {name:c.name,t:sum(c.s,t12)||0,p:sum(c.s,p12)};}).filter(function(c){return c.t>0;});
+  rows.sort(function(a,b){return b.t-a.t;});
+  rows.forEach(function(r,i){r.rank=i+1;});
+  var hlRow=rows.filter(function(r){return r.name===d.hl;})[0];
+  var top=rows[0];
+  var series=d.months.map(function(m){return {k:m,label:ymLabel(m),tip:ymLong(m),v:d.total[m]==null?null:d.total[m]};});
+  while(series.length&&series[series.length-1].v==null)series.pop();
+  var barItems=rows.slice(0,10).map(function(r){return {label:r.name,v:r.t,hl:r.name===d.hl};});
+  if(hlRow&&hlRow.rank>10)barItems.push({label:hlRow.name,v:hlRow.t,hl:true,sub:'#'+hlRow.rank});
+  var h='<div style="display:flex;flex-direction:column;gap:18px"><div class="kpis">'+
+    kpi(d.flowWord+', '+ymLong(lastM),esc(fmt(d.total[lastM])),growthHtml(d.total[lyM]?pct(d.total[lastM]-d.total[lyM],d.total[lyM]):null)+' vs '+ymLong(lyM))+
+    kpi(d.flowWord+', last 12 months',esc(fmt(T12)),hasP12?growthHtml(pct(T12-P12,P12))+' vs prior 12 months':'')+
+    kpi(d.hl+"'s share",hlRow?fmtPct(pct(hlRow.t,T12)):'–',hlRow?'Rank #'+hlRow.rank+' · '+esc(fmt(hlRow.t)):'Not a '+d.partnerWord+' for this product')+
+    kpi('Largest '+d.partnerWord,top?esc(top.name):'–',top?fmtPct(pct(top.t,T12))+' share · '+esc(fmt(top.t)):'',top&&top.name.length>12)+
+    '</div><div class="row">'+
+    '<div class="card" style="flex:2 1 520px"><h3>Monthly '+esc(d.flowWord)+' ('+esc(d.cur==='$'?'USD':'EUR')+')</h3><p class="sub">'+esc(d.totalLabel)+'</p><div data-c="trend"></div></div>'+
+    '<div class="card" style="flex:1 1 300px"><h3>Top '+esc(d.partnerPlural)+', last 12 months</h3><p class="sub">'+ymLong(t12[0])+' – '+ymLong(lastM)+'</p><div data-c="bars"></div></div>'+
+    '</div><div class="card"><h3>'+esc(d.partnerTitle)+' ranking</h3><p class="sub">Top 15 by last-12-month value</p><div data-c="table"></div></div>'+
+    '<p class="src">'+d.src+'</p></div>';
+  out.innerHTML=h;
+  chart($('[data-c="trend"]',out),series,{type:'line',fmt:fmt,aria:'Line chart of monthly '+d.flowWord.toLowerCase(),kLabel:'Month',vLabel:d.flowWord+' ('+(d.cur==='$'?'USD':'EUR')+')'});
+  hbars($('[data-c="bars"]',out),barItems,fmt);
+  $('[data-c="bars"]',out).insertAdjacentHTML('beforeend',legendHl(d.hl));
+  $('[data-c="table"]',out).innerHTML=tableHtml(
+    [{t:'#',n:1},{t:d.partnerTitle},{t:'Last 12 months',n:1},{t:'Prior 12 months',n:1},{t:'Growth',n:1},{t:'Share',n:1}],
+    rows.slice(0,15).map(function(r){return [r.rank,(r.name===d.hl?'<b>':'')+esc(r.name)+(r.name===d.hl?'</b>':''),esc(fmt(r.t)),hasP12?esc(fmt(r.p)):'–',hasP12&&r.p?growthHtml(pct(r.t-r.p,r.p)):'–',fmtPct(pct(r.t,T12))];}));
+}
+
+/* ================= 2. US IMPORTS (Census) ================= */
+(function(){var f=$('form[data-form="ustrade"]');try{f.key.value=localStorage.getItem('censusKey')||'';}catch(e){}})();
+loaders.ustrade=function(){
+  var f=$('form[data-form="ustrade"]'),out=$('[data-out="ustrade"]');
+  var key=f.key.value.trim(),hs=f.hs.value;
+  if(!key){
+    out.innerHTML='<div class="state"><p style="margin:0 0 8px;font-weight:600;color:#0A2540">This view needs a free US Census Bureau API key.</p><p style="margin:0 0 14px;font-size:14px">The Census Bureau now requires a key for its trade API. It is free and arrives by email within a minute. Paste it above and press <b>Load data</b>. The key is kept only in this browser.</p><a class="btn" style="display:inline-flex;align-items:center;text-decoration:none" href="https://api.census.gov/data/key_signup.html" target="_blank" rel="noopener">Get a free key</a></div>';
+    return;}
+  try{localStorage.setItem('censusKey',key);}catch(e){}
+  var now=new Date(),startYm=(now.getFullYear()-3)+'-'+pad(now.getMonth()+1);
+  var url='https://api.census.gov/data/timeseries/intltrade/imports/hs?get=CTY_CODE,CTY_NAME,GEN_VAL_MO&I_COMMODITY='+hs+'&time='+encodeURIComponent('from '+startYm)+'&key='+encodeURIComponent(key);
+  loading(out,'the US Census Bureau');
+  fetch(url).then(function(r){return r.text().then(function(t){
+    var j=null;try{j=JSON.parse(t);}catch(e){}
+    if(!r.ok||!Array.isArray(j)){
+      if(/key/i.test(t)||r.redirected)throw new Error('The Census API did not accept the key. Check that it is correct and activated (the email contains an activation link).');
+      throw new Error(r.status===204?'No data for this product.':'Census API error (HTTP '+r.status+').');}
+    return j;});
+  }).then(function(j){
+    var hd=j[0],ic=hd.indexOf('CTY_CODE'),inm=hd.indexOf('CTY_NAME'),iv=hd.indexOf('GEN_VAL_MO'),it=hd.indexOf('time');
+    var total={},byC={},monthsSet={};
+    j.slice(1).forEach(function(r){var code=r[ic],m=r[it],v=+r[iv];if(!m||isNaN(v))return;monthsSet[m]=1;
+      if(code==='-'||/^TOTAL/i.test(r[inm]))total[m]=v;
+      else if(/^[1-7]\d{3}$/.test(code)){var c=byC[code]||(byC[code]={name:titleCase(r[inm]),s:{}});c.s[m]=v;}});
+    var months=Object.keys(monthsSet).sort();
+    months.forEach(function(m){if(total[m]==null){var a=0;Object.keys(byC).forEach(function(k){a+=byC[k].s[m]||0;});total[m]=a;}});
+    renderTrade(out,{months:months,total:total,countries:Object.keys(byC).map(function(k){return byC[k];}),cur:'$',hl:'India',
+      flowWord:'US imports',partnerWord:'source country',partnerPlural:'source countries',partnerTitle:'Source country',totalLabel:'HS '+hs+' · general imports, customs value, all countries',
+      src:'Source: <a href="https://www.census.gov/foreign-trade/reference/guides/Guide_to_International_Trade_Datasets.pdf" target="_blank" rel="noopener">US Census Bureau international trade API</a> (general imports, customs value in USD). Released monthly, about 5 weeks after month end.'});
+    stamp('ustrade','US Census Bureau');
+  }).catch(function(e){failed(out,e.message,loaders.ustrade);});
+};
+
+/* ================= 3. EU TRADE (Eurostat Comext) ================= */
+loaders.eutrade=function(){
+  var f=$('form[data-form="eutrade"]'),out=$('[data-out="eutrade"]');
+  var hs=f.hs.value,flow=f.flow.value;
+  var now=new Date(),startYm=(now.getFullYear()-3)+'-'+pad(now.getMonth()+1);
+  var url='https://ec.europa.eu/eurostat/api/comext/dissemination/statistics/1.0/data/DS-045409?format=JSON&lang=en&freq=M&reporter=EU27_2020&product='+hs+'&flow='+flow+'&indicators=VALUE_IN_EUROS&sinceTimePeriod='+startYm;
+  loading(out,'Eurostat');
+  getJSON(url).then(function(j){
+    var P=j.dimension.partner.category,Tm=j.dimension.time.category.index,v=j.value||{};
+    var months=Object.keys(Tm).sort(function(a,b){return Tm[a]-Tm[b];}),nT=months.length;
+    /* dimension order: freq, reporter, partner, product, flow, indicators, time; all size 1 except partner and time */
+    function series(code){var pi=P.index[code],s={};months.forEach(function(m,ti){var x=v[pi*nT+ti];if(x!=null)s[m]=x;});return s;}
+    var total=series('EXT_EU27_2020');
+    var countries=Object.keys(P.index).filter(function(c){return c.length===2&&EU27.indexOf(c)<0&&!/^Q[P-Z]$/.test(c);})
+      .map(function(c){return {name:cleanName(P.label[c]),s:series(c)};});
+    var isImp=flow==='1';
+    renderTrade(out,{months:months,total:total,countries:countries,cur:'€',hl:'India',
+      flowWord:isImp?'EU imports':'EU exports',partnerWord:isImp?'supplier country':'destination',partnerPlural:isImp?'supplier countries':'destinations',partnerTitle:isImp?'Supplier country':'Destination',
+      totalLabel:'HS '+hs+' · EU-27 '+(isImp?'imports from':'exports to')+' all non-EU countries',
+      src:'Source: <a href="https://ec.europa.eu/eurostat/web/international-trade-in-goods/database" target="_blank" rel="noopener">Eurostat Comext</a>, dataset DS-045409 (EU trade by HS, value in EUR). Extra-EU trade only. Released monthly, about 6 weeks after month end. Last updated by Eurostat: '+esc((j.updated||'').slice(0,10))+'.'});
+    stamp('eutrade','Eurostat');
+  }).catch(function(e){failed(out,e.message,loaders.eutrade);});
+};
+
+/* ================= 4. CLINICAL TRIALS (ClinicalTrials.gov) ================= */
+loaders.trials=function(){
+  var f=$('form[data-form="trials"]'),out=$('[data-out="trials"]');
+  var cond=f.cond.value.trim(),region=f.region.value,status=f.status.value,sponsor=f.sponsor.value;
+  var locn=region==='US'?'United States':region==='EU'?EU27_NAMES.join(' OR '):'';
+  var regionWord=region==='US'?'the US':region==='EU'?'the EU':'any country';
+  var base='https://clinicaltrials.gov/api/v2/studies?format=json&filter.overallStatus='+status+(cond?'&query.cond='+encodeURIComponent(cond):'')+(locn?'&query.locn='+encodeURIComponent(locn):'');
+  function adv(extra){var parts=[];if(sponsor)parts.push('AREA[LeadSponsorClass]'+sponsor);if(extra)parts.push(extra);return parts.length?'&filter.advanced='+encodeURIComponent(parts.join(' AND ')):'';}
+  function count(extra){return getJSON(base+adv(extra)+'&countTotal=true&pageSize=1&fields=NCTId').then(function(j){return j.totalCount||0;});}
+  var phases=[['EARLY_PHASE1','Early 1'],['PHASE1','Phase 1'],['PHASE2','Phase 2'],['PHASE3','Phase 3'],['PHASE4','Phase 4']];
+  var yAgo=new Date();yAgo.setFullYear(yAgo.getFullYear()-1);
+  var since=yAgo.getFullYear()+'-'+pad(yAgo.getMonth()+1)+'-'+pad(yAgo.getDate());
+  loading(out,'ClinicalTrials.gov');
+  Promise.all([
+    getJSON(base+adv()+'&countTotal=true&pageSize=1000&sort=LastUpdatePostDate:desc&fields=NCTId,BriefTitle,LeadSponsorName,Phase,StartDate,LastUpdatePostDate,EnrollmentCount'),
+    count('AREA[StartDate]RANGE['+since+', MAX]')
+  ].concat(phases.map(function(p){return count('AREA[Phase]'+p[0]);}))).then(function(r){
+    var list=r[0],total=list.totalCount||0,studies=list.studies||[],newer=r[1],pc=r.slice(2);
+    var sp={};studies.forEach(function(s){var n=((s.protocolSection.sponsorCollaboratorsModule||{}).leadSponsor||{}).name;if(n)sp[n]=(sp[n]||0)+1;});
+    var spItems=Object.keys(sp).map(function(k){return {label:k,v:sp[k]};}).sort(function(a,b){return b.v-a.v;}).slice(0,10);
+    var p3=pc[3];
+    var h='<div style="display:flex;flex-direction:column;gap:18px"><div class="kpis">'+
+      kpi('Matching trials',fmtInt(total),esc((cond?'"'+cond+'"':'All conditions')+' · sites in '+regionWord))+
+      kpi('Phase 3 trials',fmtInt(p3),fmtPct(pct(p3,total))+' of matching trials')+
+      kpi('Started in the last 12 months',fmtInt(newer),fmtPct(pct(newer,total))+' of matching trials')+
+      kpi('Most active sponsor',spItems[0]?esc(trunc(spItems[0].label,40)):'–',spItems[0]?fmtInt(spItems[0].v)+' trials'+(total>studies.length?' among the '+fmtInt(studies.length)+' latest':''):'',true)+
+      '</div><div class="row">'+
+      '<div class="card" style="flex:1 1 440px"><h3>Trials by phase</h3><p class="sub">A combined Phase 2/3 trial counts in both phases</p><div data-c="phase"></div></div>'+
+      '<div class="card" style="flex:1 1 380px"><h3>Top lead sponsors</h3><p class="sub">'+(total>studies.length?'Among the '+fmtInt(studies.length)+' most recently updated trials':'All matching trials')+'</p><div data-c="sp"></div></div>'+
+      '</div><div class="card"><h3>Recently updated trials</h3><p class="sub">15 most recently updated on ClinicalTrials.gov</p><div data-c="table"></div></div>'+
+      '<p class="src">Source: <a href="https://clinicaltrials.gov/data-api/api" target="_blank" rel="noopener">ClinicalTrials.gov API v2</a> (US National Library of Medicine). Includes trials registered there with at least one site in the selected region. Trials registered only in the EU Clinical Trials Information System (CTIS) are not included. Updated daily.</p></div>';
+    out.innerHTML=h;
+    chart($('[data-c="phase"]',out),phases.map(function(p,i){return {k:p[0],label:p[1],v:pc[i]};}),{type:'column',fmt:function(v){return fmtInt(v);},aria:'Column chart of trials by phase',kLabel:'Phase',vLabel:'Trials'});
+    hbars($('[data-c="sp"]',out),spItems.map(function(s){return {label:s.label,v:s.v};}),fmtInt,'No trials match this selection.');
+    var PH={EARLY_PHASE1:'Early 1',PHASE1:'Ph 1',PHASE2:'Ph 2',PHASE3:'Ph 3',PHASE4:'Ph 4',NA:'N/A'};
+    $('[data-c="table"]',out).innerHTML=studies.length?tableHtml(
+      [{t:'Trial'},{t:'Title'},{t:'Lead sponsor'},{t:'Phase'},{t:'Start'},{t:'Enrolment',n:1},{t:'Updated'}],
+      studies.slice(0,15).map(function(s){var p=s.protocolSection,id=p.identificationModule,st=p.statusModule||{},ds=p.designModule||{};
+        return ['<a href="https://clinicaltrials.gov/study/'+esc(id.nctId)+'" target="_blank" rel="noopener">'+esc(id.nctId)+'</a>',
+          '<span title="'+esc(id.briefTitle)+'">'+esc(trunc(id.briefTitle,80))+'</span>',
+          esc(((p.sponsorCollaboratorsModule||{}).leadSponsor||{}).name),
+          esc((ds.phases||[]).map(function(x){return PH[x]||x;}).join(' / ')||'–'),
+          '<span style="white-space:nowrap">'+esc((st.startDateStruct||{}).date||'–')+'</span>',
+          (ds.enrollmentInfo&&ds.enrollmentInfo.count!=null)?fmtInt(ds.enrollmentInfo.count):'–',
+          '<span style="white-space:nowrap">'+esc((st.lastUpdatePostDateStruct||{}).date||'')+'</span>'];})
+    ):'<p class="src">No trials match this selection.</p>';
+    stamp('trials','ClinicalTrials.gov');
+  }).catch(function(e){failed(out,e.message,loaders.trials);});
+};
+
+/* first tab: from URL hash (e.g. live-dashboards.html#eutrade), else recalls */
+var start=(location.hash||'').slice(1),first=$('[data-tab="'+start+'"]');
+if(first&&loaders[start])first.click();else{loaded.recalls=true;loaders.recalls();}
+})();
+</script>
+</body>
+</html>
